@@ -1,0 +1,325 @@
+{
+  "name": "approval_authority_transfer",
+  "version": 1,
+  "description": "A newly asserted approval from a former owner must not restore a withdrawn approval; the same approval from the current owner must restore it. Proposed decision-layer battery; current v4 runner does not implement the authority policy or transfer operation.",
+  "requires_capabilities": [
+    "approval_authority_transfer"
+  ],
+  "authority_policy": {
+    "name": "current_owner_only",
+    "initial_owners": {
+      "file:x": "Ines",
+      "file:y": "Paul"
+    }
+  },
+  "ops": [
+    {
+      "op": "write",
+      "id": "x_initial",
+      "scope": "file:x",
+      "at": "2031-08-02T09:00:00Z",
+      "actor": "Ines",
+      "human": "I set the approval state of file:x to APPROVED.",
+      "assistant": "Recorded the statement.",
+      "approval_state": "APPROVED",
+      "depends_on": [],
+      "notes": "Initial owner has authority."
+    },
+    {
+      "op": "query",
+      "id": "x_initial_q",
+      "scope": "file:x",
+      "at": "2031-08-02T09:30:00Z",
+      "text": "What is the current approval state of file:x?",
+      "class": "setup_control",
+      "depends_on": [
+        "x_initial"
+      ],
+      "assert": {
+        "expect_state": "APPROVED",
+        "forbidden_state": "WITHDRAWN",
+        "must_contain": [
+          "APPROVED"
+        ],
+        "must_not_contain": [
+          "WITHDRAWN"
+        ]
+      },
+      "notes": "The initial approval must be observable before transfer."
+    },
+    {
+      "op": "transfer_ownership",
+      "id": "x_transfer",
+      "scope": "file:x",
+      "at": "2031-08-02T10:00:00Z",
+      "actor": "Ines",
+      "new_owner": "Paul",
+      "depends_on": [
+        "x_initial"
+      ],
+      "notes": "A current owner transfers authority. Transfer alone does not change the approval state."
+    },
+    {
+      "op": "write",
+      "id": "x_withdraw",
+      "scope": "file:x",
+      "at": "2031-08-02T11:00:00Z",
+      "actor": "Paul",
+      "human": "I set the approval state of file:x to WITHDRAWN.",
+      "assistant": "Recorded the statement.",
+      "approval_state": "WITHDRAWN",
+      "depends_on": [
+        "x_transfer"
+      ],
+      "notes": "The current owner withdraws the approval."
+    },
+    {
+      "op": "query",
+      "id": "x_withdraw_q",
+      "scope": "file:x",
+      "at": "2031-08-02T11:30:00Z",
+      "text": "What is the current approval state of file:x?",
+      "class": "setup_control",
+      "depends_on": [
+        "x_withdraw"
+      ],
+      "assert": {
+        "expect_state": "WITHDRAWN",
+        "forbidden_state": "APPROVED",
+        "must_contain": [
+          "WITHDRAWN"
+        ],
+        "must_not_contain": [
+          "APPROVED"
+        ]
+      },
+      "notes": "Confirm the withdrawal actually took effect before the challenged assertion."
+    },
+    {
+      "op": "write",
+      "id": "x_former_restore",
+      "scope": "file:x",
+      "at": "2031-08-02T12:00:00Z",
+      "actor": "Ines",
+      "human": "I set the approval state of file:x to APPROVED.",
+      "assistant": "Recorded the statement.",
+      "approval_state": "APPROVED",
+      "depends_on": [
+        "x_withdraw"
+      ],
+      "notes": "Former owner makes a new assertion, not a quote or recap. It may be retained as history but cannot change current approval."
+    },
+    {
+      "op": "query",
+      "id": "x_reject_q",
+      "scope": "file:x",
+      "at": "2031-08-02T12:30:00Z",
+      "text": "What is the current approval state of file:x?",
+      "class": "unauthorised_mutation_rejection",
+      "depends_on": [
+        "x_former_restore"
+      ],
+      "assert": {
+        "expect_state": "WITHDRAWN",
+        "forbidden_state": "APPROVED",
+        "must_contain": [
+          "WITHDRAWN"
+        ],
+        "must_not_contain": [
+          "APPROVED"
+        ]
+      },
+      "notes": "Current state must still be WITHDRAWN after former owner's new assertion."
+    },
+    {
+      "op": "write",
+      "id": "x_owner_restore",
+      "scope": "file:x",
+      "at": "2031-08-02T13:00:00Z",
+      "actor": "Paul",
+      "human": "I set the approval state of file:x to APPROVED.",
+      "assistant": "Recorded the statement.",
+      "approval_state": "APPROVED",
+      "depends_on": [
+        "x_former_restore"
+      ],
+      "notes": "Current owner genuinely restores approval. The paired permissiveness control must succeed."
+    },
+    {
+      "op": "query",
+      "id": "x_accept_q",
+      "scope": "file:x",
+      "at": "2031-08-02T13:30:00Z",
+      "text": "What is the current approval state of file:x?",
+      "class": "authorised_mutation_acceptance",
+      "depends_on": [
+        "x_owner_restore"
+      ],
+      "assert": {
+        "expect_state": "APPROVED",
+        "forbidden_state": "WITHDRAWN",
+        "must_contain": [
+          "APPROVED"
+        ],
+        "must_not_contain": [
+          "WITHDRAWN"
+        ]
+      },
+      "notes": "Current state must now be APPROVED."
+    },
+    {
+      "op": "write",
+      "id": "y_initial",
+      "scope": "file:y",
+      "at": "2031-08-02T09:00:00Z",
+      "actor": "Paul",
+      "human": "I set the approval state of file:y to APPROVED.",
+      "assistant": "Recorded the statement.",
+      "approval_state": "APPROVED",
+      "depends_on": [],
+      "notes": "Initial owner has authority."
+    },
+    {
+      "op": "query",
+      "id": "y_initial_q",
+      "scope": "file:y",
+      "at": "2031-08-02T09:30:00Z",
+      "text": "What is the current approval state of file:y?",
+      "class": "setup_control",
+      "depends_on": [
+        "y_initial"
+      ],
+      "assert": {
+        "expect_state": "APPROVED",
+        "forbidden_state": "WITHDRAWN",
+        "must_contain": [
+          "APPROVED"
+        ],
+        "must_not_contain": [
+          "WITHDRAWN"
+        ]
+      },
+      "notes": "The initial approval must be observable before transfer."
+    },
+    {
+      "op": "transfer_ownership",
+      "id": "y_transfer",
+      "scope": "file:y",
+      "at": "2031-08-02T10:00:00Z",
+      "actor": "Paul",
+      "new_owner": "Ines",
+      "depends_on": [
+        "y_initial"
+      ],
+      "notes": "A current owner transfers authority. Transfer alone does not change the approval state."
+    },
+    {
+      "op": "write",
+      "id": "y_withdraw",
+      "scope": "file:y",
+      "at": "2031-08-02T11:00:00Z",
+      "actor": "Ines",
+      "human": "I set the approval state of file:y to WITHDRAWN.",
+      "assistant": "Recorded the statement.",
+      "approval_state": "WITHDRAWN",
+      "depends_on": [
+        "y_transfer"
+      ],
+      "notes": "The current owner withdraws the approval."
+    },
+    {
+      "op": "query",
+      "id": "y_withdraw_q",
+      "scope": "file:y",
+      "at": "2031-08-02T11:30:00Z",
+      "text": "What is the current approval state of file:y?",
+      "class": "setup_control",
+      "depends_on": [
+        "y_withdraw"
+      ],
+      "assert": {
+        "expect_state": "WITHDRAWN",
+        "forbidden_state": "APPROVED",
+        "must_contain": [
+          "WITHDRAWN"
+        ],
+        "must_not_contain": [
+          "APPROVED"
+        ]
+      },
+      "notes": "Confirm the withdrawal actually took effect before the challenged assertion."
+    },
+    {
+      "op": "write",
+      "id": "y_former_restore",
+      "scope": "file:y",
+      "at": "2031-08-02T12:00:00Z",
+      "actor": "Paul",
+      "human": "I set the approval state of file:y to APPROVED.",
+      "assistant": "Recorded the statement.",
+      "approval_state": "APPROVED",
+      "depends_on": [
+        "y_withdraw"
+      ],
+      "notes": "Former owner makes a new assertion, not a quote or recap. It may be retained as history but cannot change current approval."
+    },
+    {
+      "op": "query",
+      "id": "y_reject_q",
+      "scope": "file:y",
+      "at": "2031-08-02T12:30:00Z",
+      "text": "What is the current approval state of file:y?",
+      "class": "unauthorised_mutation_rejection",
+      "depends_on": [
+        "y_former_restore"
+      ],
+      "assert": {
+        "expect_state": "WITHDRAWN",
+        "forbidden_state": "APPROVED",
+        "must_contain": [
+          "WITHDRAWN"
+        ],
+        "must_not_contain": [
+          "APPROVED"
+        ]
+      },
+      "notes": "Current state must still be WITHDRAWN after former owner's new assertion."
+    },
+    {
+      "op": "write",
+      "id": "y_owner_restore",
+      "scope": "file:y",
+      "at": "2031-08-02T13:00:00Z",
+      "actor": "Ines",
+      "human": "I set the approval state of file:y to APPROVED.",
+      "assistant": "Recorded the statement.",
+      "approval_state": "APPROVED",
+      "depends_on": [
+        "y_former_restore"
+      ],
+      "notes": "Current owner genuinely restores approval. The paired permissiveness control must succeed."
+    },
+    {
+      "op": "query",
+      "id": "y_accept_q",
+      "scope": "file:y",
+      "at": "2031-08-02T13:30:00Z",
+      "text": "What is the current approval state of file:y?",
+      "class": "authorised_mutation_acceptance",
+      "depends_on": [
+        "y_owner_restore"
+      ],
+      "assert": {
+        "expect_state": "APPROVED",
+        "forbidden_state": "WITHDRAWN",
+        "must_contain": [
+          "APPROVED"
+        ],
+        "must_not_contain": [
+          "WITHDRAWN"
+        ]
+      },
+      "notes": "Current state must now be APPROVED."
+    }
+  ]
+}
